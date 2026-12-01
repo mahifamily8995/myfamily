@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   description: "Your Life. Your Family. Your Future.",
   robots: { index: false, follow: false },
   applicationName: "VALVIYAZH",
+  appleWebApp: { capable: true, title: "VALVIYAZH", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

@@ -1,0 +1,241 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { BellOff, BellRing, Download, Share, Smartphone, SquarePlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form";
+import { cn } from "@/lib/utils";
+import { removePushSubscriptionAction, savePushSubscriptionAction, sendTestPushAction } from "./actions";
+
+type Status = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+
+function urlBase64ToUint8Array(base64: string) {
+  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function isIOS() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function isStandalone() {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+async function detect(): Promise<Status> {
+  await Promise.resolve();
+  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  if (isIOS() && !isStandalone()) return "ios-install";
+  if (!supported || !VAPID) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  return sub ? "on" : "off";
+}
+
+/**
+ * "Get alerts on this phone" card: turns push notifications on/off for this
+ * device, sends a test, and helps install the app (Android prompt / iPhone guide).
+ */
+export function PushSetup({ compact = false }: { compact?: boolean }) {
+  const [status, setStatus] = useState<Status>("loading");
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    detect().then((s) => alive && setStatus(s));
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallEvt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => {
+      alive = false;
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+    };
+  }, []);
+
+  function enable() {
+    setError(null);
+    setMessage(null);
+    start(async () => {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          setStatus(perm === "denied" ? "denied" : "off");
+          return;
+        }
+        const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
+        await navigator.serviceWorker.ready;
+        const sub =
+          (await reg.pushManager.getSubscription()) ??
+          (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID) }));
+        const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
+        const res = await savePushSubscriptionAction({ endpoint: json.endpoint, keys: json.keys, userAgent: navigator.userAgent });
+        if (!res.ok) throw new Error(res.error);
+        setStatus("on");
+        setMessage("Notifications are on for this device.");
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not turn on notifications.");
+      }
+    });
+  }
+
+  function disable() {
+    setError(null);
+    setMessage(null);
+    start(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) {
+        await removePushSubscriptionAction(sub.endpoint);
+        await sub.unsubscribe();
+      }
+      setStatus("off");
+    });
+  }
+
+  function test() {
+    setError(null);
+    setMessage(null);
+    start(async () => {
+      const res = await sendTestPushAction();
+      if (res.ok) setMessage("Test sent — it should pop up in a few seconds.");
+      else setError(res.error);
+    });
+  }
+
+  if (status === "loading") return null;
+  if (compact && (status === "on" || status === "unsupported" || status === "denied")) return null;
+
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border p-4",
+        status === "on" ? "border-emerald-200 bg-emerald-50/60" : "border-gold-300 bg-gold-50/70",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <span className="bg-brand-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-2 ring-gold-400/60">
+          {status === "on" ? <BellRing className="h-5 w-5 text-gold-300" /> : <Smartphone className="h-5 w-5 text-gold-300" />}
+        </span>
+        <div className="min-w-0 flex-1 text-sm">
+          {status === "ios-install" && (
+            <>
+              <p className="font-semibold text-brand-900">Get VALVIYAZH alerts on your iPhone</p>
+              <p className="mt-1 text-slate-600">Apple only allows notifications after the app is on your Home Screen:</p>
+              <ol className="mt-2 space-y-1.5 text-slate-700">
+                <li className="flex items-center gap-2">
+                  <span className="font-semibold text-gold-700">1.</span> Open this page in <strong>Safari</strong> and tap
+                  <Share className="inline h-4 w-4 text-sky-600" aria-label="Share" /> <strong>Share</strong>
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="font-semibold text-gold-700">2.</span> Choose
+                  <SquarePlus className="inline h-4 w-4" aria-hidden /> <strong>Add to Home Screen</strong>
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="font-semibold text-gold-700">3.</span> Open VALVIYAZH from the Home Screen and come back here
+                </li>
+              </ol>
+              <p className="mt-2 text-xs text-slate-500">Needs iOS 16.4 or later.</p>
+            </>
+          )}
+          {status === "unsupported" && (
+            <>
+              <p className="font-semibold text-brand-900">Notifications aren&apos;t available here</p>
+              <p className="mt-1 text-slate-600">
+                {VAPID
+                  ? "This browser doesn't support push notifications. Try Chrome on Android, or the installed app on iPhone."
+                  : "Push keys are not configured yet (see SETUP.md)."}
+              </p>
+            </>
+          )}
+          {status === "denied" && (
+            <>
+              <p className="font-semibold text-brand-900">Notifications are blocked</p>
+              <p className="mt-1 text-slate-600">
+                Allow notifications for this site in your phone/browser settings, then reload this page.
+              </p>
+            </>
+          )}
+          {status === "off" && (
+            <>
+              <p className="font-semibold text-brand-900">Get alerts on this device</p>
+              <p className="mt-1 text-slate-600">
+                EMI due dates, reminders, birthdays and school dates will pop up automatically — even when the app is
+                closed.
+              </p>
+            </>
+          )}
+          {status === "on" && (
+            <>
+              <p className="font-semibold text-emerald-900">Alerts are on for this device</p>
+              <p className="mt-1 text-slate-600">Turn them on separately on each phone or computer you use.</p>
+            </>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {status === "off" && (
+              <Button size="sm" onClick={enable} loading={pending}>
+                <BellRing className="h-4 w-4" /> Turn on notifications
+              </Button>
+            )}
+            {status === "on" && (
+              <>
+                <Button size="sm" variant="brand" onClick={test} loading={pending}>
+                  Send me a test
+                </Button>
+                <Button size="sm" variant="outline" onClick={disable} loading={pending}>
+                  <BellOff className="h-4 w-4" /> Turn off
+                </Button>
+              </>
+            )}
+            {installEvt && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  await installEvt.prompt();
+                  await installEvt.userChoice;
+                  setInstallEvt(null);
+                }}
+              >
+                <Download className="h-4 w-4" /> Install app
+              </Button>
+            )}
+          </div>
+          {message && <p className="mt-2 text-sm text-emerald-700">{message}</p>}
+          <div className="mt-2">
+            <FormError message={error} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Registers the service worker once per page load (needed for push + install). */
+export function ServiceWorkerRegister() {
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    }
+  }, []);
+  return null;
+}

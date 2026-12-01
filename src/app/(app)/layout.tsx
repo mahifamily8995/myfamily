@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { ServiceWorkerRegister } from "@/features/push/push-setup";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,6 +19,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
       isAdmin={session.isAdmin}
       unread={count ?? 0}
     >
+      <ServiceWorkerRegister />
       {children}
     </AppShell>
   );

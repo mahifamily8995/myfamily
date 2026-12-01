@@ -7,6 +7,7 @@ import { daysUntil, formatShortDay, todayISO } from "@/lib/format";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/misc";
+import { PushSetup } from "@/features/push/push-setup";
 import type { CalendarItem } from "@/types/db";
 
 export const metadata = { title: "Dashboard" };
@@ -74,6 +75,8 @@ export default async function DashboardPage({
         </h1>
         <p className="mt-2 text-sm text-brand-100">Your Life. Your Family. Your Future.</p>
       </section>
+
+      <PushSetup compact />
 
       {denied && (
         <div className="flex items-center gap-2 rounded-xl border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-gold-800">

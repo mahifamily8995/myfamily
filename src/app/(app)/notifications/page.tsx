@@ -10,6 +10,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import type { NotificationRow } from "@/types/db";
 import { clearReadAction, markAllReadAction, markReadAction } from "./actions";
 import { ActionButton } from "./action-button";
+import { PushSetup } from "@/features/push/push-setup";
 
 export const metadata = { title: "Notifications" };
 
@@ -53,6 +54,9 @@ export default async function NotificationsPage() {
           )
         }
       />
+      <div className="mb-5">
+        <PushSetup />
+      </div>
       {items.length === 0 ? (
         <EmptyState
           icon={<Bell className="h-6 w-6" />}

@@ -1,7 +1,7 @@
 -- =============================================================================
--- VALVIYAZH · 006_cron.sql
+-- VALVIYAZH · 007_cron.sql
 -- Scheduled reminder job. Run LAST, AFTER you have deployed the
--- 'send-reminder-emails' Edge Function (see SETUP.md, step 4).
+-- 'send-notifications' Edge Function (see SETUP.md, step 4).
 --
 -- BEFORE RUNNING: replace the two placeholders below:
 --   YOUR-PROJECT-REF   → your Supabase project ref (from the project URL)
@@ -41,7 +41,7 @@ end $$;
 
 -- Every 15 minutes:
 --   1) create in-app notifications + queue emails (process_due_reminders)
---   2) ask the Edge Function to send the queued emails via Resend
+--   2) ask the Edge Function to send queued emails (Resend) and phone pushes
 select cron.schedule(
   'valviyazh-reminders',
   '*/15 * * * *',
@@ -49,7 +49,7 @@ select cron.schedule(
     select public.process_due_reminders();
     select net.http_post(
       url     := (select decrypted_secret from vault.decrypted_secrets where name = 'valviyazh_project_url')
-                 || '/functions/v1/send-reminder-emails',
+                 || '/functions/v1/send-notifications',
       headers := jsonb_build_object(
                    'Content-Type', 'application/json',
                    'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'valviyazh_cron_secret')
