@@ -68,6 +68,11 @@ export function currentMonthISO() {
   return formatInTimeZone(new Date(), APP_TZ, "yyyy-MM");
 }
 
+/** Validates a ?month=YYYY-MM value, falling back to the current month. */
+export function parseMonth(value: string | undefined) {
+  return value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : currentMonthISO();
+}
+
 /** First/last day (YYYY-MM-DD) of a YYYY-MM month */
 export function monthRange(month: string) {
   const [y, m] = month.split("-").map(Number) as [number, number];
