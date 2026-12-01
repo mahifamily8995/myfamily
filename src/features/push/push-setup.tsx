@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { BellOff, BellRing, Download, Share, Smartphone, SquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form";
@@ -35,6 +35,37 @@ function isStandalone() {
   );
 }
 
+/** Rejects with a friendly message if a step takes too long (never spins forever). */
+function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(message)), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
+/** Registers /sw.js (if needed) and waits until it is active. */
+async function getActiveRegistration(): Promise<ServiceWorkerRegistration> {
+  const reg = (await navigator.serviceWorker.getRegistration("/")) ?? (await navigator.serviceWorker.register("/sw.js", { scope: "/" }));
+  if (reg.active) return reg;
+  const worker = reg.installing ?? reg.waiting;
+  if (worker) {
+    await new Promise<void>((resolve) => {
+      if (worker.state === "activated") return resolve();
+      worker.addEventListener("statechange", () => worker.state === "activated" && resolve());
+    });
+  }
+  return reg;
+}
+
 async function detect(): Promise<Status> {
   await Promise.resolve();
   const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -54,7 +85,9 @@ export function PushSetup({ compact = false }: { compact?: boolean }) {
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [busy, setBusy] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
+  const pending = busy;
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
@@ -71,36 +104,54 @@ export function PushSetup({ compact = false }: { compact?: boolean }) {
     };
   }, []);
 
-  function enable() {
+  // NOTE: deliberately NOT using useTransition here. The permission prompt can
+  // stay open indefinitely, and a pending transition would hold back every
+  // page navigation (menus would stop responding) until it finished.
+  async function run(step: () => Promise<void>) {
     setError(null);
     setMessage(null);
-    start(async () => {
-      try {
-        const perm = await Notification.requestPermission();
-        if (perm !== "granted") {
-          setStatus(perm === "denied" ? "denied" : "off");
-          return;
-        }
-        const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
-        await navigator.serviceWorker.ready;
-        const sub =
-          (await reg.pushManager.getSubscription()) ??
-          (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID) }));
-        const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-        const res = await savePushSubscriptionAction({ endpoint: json.endpoint, keys: json.keys, userAgent: navigator.userAgent });
-        if (!res.ok) throw new Error(res.error);
-        setStatus("on");
-        setMessage("Notifications are on for this device.");
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not turn on notifications.");
-      }
-    });
+    setBusy(true);
+    try {
+      await step();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function disable() {
-    setError(null);
-    setMessage(null);
-    start(async () => {
+  const enable = () =>
+    run(async () => {
+      setHint("Tap “Allow” when your browser asks about notifications (on a computer, look near the address bar).");
+      const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      setHint(null);
+      if (perm !== "granted") {
+        setStatus(perm === "denied" ? "denied" : "off");
+        if (perm !== "denied") setError("Notifications were not allowed. Tap the button again and choose “Allow”.");
+        return;
+      }
+      const reg = await withTimeout(getActiveRegistration(), 15000, "The app's background service didn't start. Reload the page and try again.");
+      const existing = await reg.pushManager.getSubscription();
+      const sub =
+        existing ??
+        (await withTimeout(
+          reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID) }),
+          20000,
+          "Couldn't reach the notification service. Check your internet connection and try again.",
+        ));
+      const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
+      const res = await withTimeout(
+        savePushSubscriptionAction({ endpoint: json.endpoint, keys: json.keys, userAgent: navigator.userAgent }),
+        15000,
+        "Couldn't save this device. Please try again.",
+      );
+      if (!res.ok) throw new Error(res.error);
+      setStatus("on");
+      setMessage("Notifications are on for this device. Tap “Send me a test” to check.");
+    });
+
+  const disable = () =>
+    run(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
@@ -109,17 +160,13 @@ export function PushSetup({ compact = false }: { compact?: boolean }) {
       }
       setStatus("off");
     });
-  }
 
-  function test() {
-    setError(null);
-    setMessage(null);
-    start(async () => {
-      const res = await sendTestPushAction();
+  const test = () =>
+    run(async () => {
+      const res = await withTimeout(sendTestPushAction(), 20000, "The test took too long. Please try again.");
       if (res.ok) setMessage("Test sent — it should pop up in a few seconds.");
       else setError(res.error);
     });
-  }
 
   if (status === "loading") return null;
   if (compact && (status === "on" || status === "unsupported" || status === "denied")) return null;
@@ -220,6 +267,7 @@ export function PushSetup({ compact = false }: { compact?: boolean }) {
               </Button>
             )}
           </div>
+          {busy && hint && <p className="mt-2 text-sm font-medium text-gold-800">{hint}</p>}
           {message && <p className="mt-2 text-sm text-emerald-700">{message}</p>}
           <div className="mt-2">
             <FormError message={error} />
