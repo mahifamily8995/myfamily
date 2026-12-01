@@ -34,6 +34,15 @@ yarn-error.log*
 .env*
 !.env.example
 
+# Setup tokens / keys (used once for setup — never commit)
+.supabase-token
+.supabase-token.txt
+.vercel-token
+.vercel-token.txt
+.resend-key
+.resend-key.txt
+.admin-password.txt
+
 # supabase local
 supabase/.temp/
 supabase/.branches/

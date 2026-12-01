@@ -12,6 +12,17 @@
 -- =============================================================================
 
 -- ---------------------------------------------------------------------------
+-- Table privileges
+-- Newer Supabase projects no longer grant the API roles access to new tables
+-- automatically. Logged-in users (authenticated) and the server (service_role)
+-- get table access here; the RLS policies below still decide WHICH rows each
+-- person can see or change. The anon role (not logged in) gets nothing.
+-- ---------------------------------------------------------------------------
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
 -- Core tables
 -- ---------------------------------------------------------------------------
 alter table public.profiles            enable row level security;
