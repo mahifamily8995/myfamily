@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkModule } from "@/lib/auth";
 import { deleteRow, NO_ACCESS, saveRow } from "@/lib/db-write";
@@ -52,9 +53,10 @@ export async function deleteChildAction(id: string): Promise<ActionResult> {
   const { data: docs } = await supabase.from("child_documents").select("file_path").eq("child_id", id);
   const paths = (docs ?? []).map((d) => d.file_path).filter(Boolean) as string[];
   const res = await deleteRow("children", id);
-  if (res.ok && paths.length) await supabase.storage.from(BUCKET).remove(paths);
-  if (res.ok) refresh();
-  return res;
+  if (!res.ok) return res;
+  if (paths.length) await supabase.storage.from(BUCKET).remove(paths);
+  refresh();
+  redirect("/children");
 }
 
 // --- Fees --------------------------------------------------------------------
