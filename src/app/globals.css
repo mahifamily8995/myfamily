@@ -55,27 +55,33 @@
   background-image: linear-gradient(180deg, #f2d488 0%, #d4a437 55%, #b8892a 100%);
 }
 
-/* FullCalendar theming */
-.fc {
-  --fc-border-color: #ede7f8;
-  --fc-today-bg-color: #fdf8ea;
-  --fc-button-bg-color: #24104f;
-  --fc-button-border-color: #24104f;
-  --fc-button-hover-bg-color: #3d1f80;
-  --fc-button-hover-border-color: #3d1f80;
-  --fc-button-active-bg-color: #b8892a;
-  --fc-button-active-border-color: #b8892a;
-  --fc-event-border-color: transparent;
-  font-size: 0.85rem;
-}
-.fc .fc-toolbar-title {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: #24104f;
-}
-@media (max-width: 640px) {
-  .fc .fc-toolbar {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
+/* FullCalendar v7 (classic theme) — VALVIYAZH palette */
+:root {
+  --fc-classic-button: #24104f;
+  --fc-classic-button-border: #24104f;
+  --fc-classic-button-strong: #b8892a;
+  --fc-classic-button-strong-border: #96701f;
+  --fc-classic-button-outline: #d4a43780;
+  --fc-classic-button-foreground: #fff;
+  --fc-classic-primary: #5b34a8;
+  --fc-classic-primary-foreground: #fff;
+  --fc-classic-event: var(--fc-classic-primary);
+  --fc-classic-event-contrast: var(--fc-classic-primary-foreground);
+  --fc-classic-background-event: #d4a437;
+  --fc-classic-background-event-opacity: 15%;
+  --fc-classic-background-event-foreground-opacity: 50%;
+  --fc-classic-highlight: #ede7f866;
+  --fc-classic-today: #fdf8ea;
+  --fc-classic-now: #dc2626;
+  --fc-classic-small-dot-width: 8px;
+  --fc-classic-large-dot-width: 10px;
+  --fc-classic-background: #ffffff;
+  --fc-classic-faint: #24104f08;
+  --fc-classic-muted: #24104f12;
+  --fc-classic-strong: #24104f24;
+  --fc-classic-foreground: #1f1633;
+  --fc-classic-faint-foreground: #94a3b8;
+  --fc-classic-muted-foreground: #64748b;
+  --fc-classic-border: #ede7f8;
+  --fc-classic-strong-border: #d6caf0;
 }

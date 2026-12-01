@@ -7,6 +7,11 @@ import { Modal } from "@/components/ui/modal";
 
 const DialogCtx = createContext<{ close: () => void }>({ close: () => {} });
 
+/** Lets a form rendered inside a custom <Modal> close it via useDialog(). */
+export function DialogScope({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  return <DialogCtx.Provider value={{ close: onClose }}>{children}</DialogCtx.Provider>;
+}
+
 /** Forms inside a <DialogButton> call this to close the dialog after saving. */
 export function useDialog() {
   return useContext(DialogCtx);
