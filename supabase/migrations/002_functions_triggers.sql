@@ -272,7 +272,8 @@ begin
     if new.recurrence = 'none' then
       new.next_run_at := new.remind_at;
     else
-      new.next_run_at := public.next_occurrence(new.remind_at, new.recurrence, now() - interval '1 minute');
+      -- Occurrences from the last 15 minutes still fire (the job runs every 15 minutes).
+      new.next_run_at := public.next_occurrence(new.remind_at, new.recurrence, now() - interval '15 minutes');
     end if;
   end if;
 

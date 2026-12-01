@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/misc";
 import { ResetPasswordForm } from "@/app/reset-password/reset-form";
 import { ProfileForm } from "./profile-form";
+import { PushSetup } from "@/features/push/push-setup";
 
 export const metadata = { title: "My Profile" };
 
@@ -14,6 +15,7 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-5">
       <PageHeader title="My Profile" description={profile.email} />
+      <PushSetup />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader
