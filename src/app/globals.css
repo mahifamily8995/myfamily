@@ -1,26 +1,81 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * VALVIYAZH theme: deep royal purple + gold (from the brand logo).
+ * Content areas stay white for readability; purple frames the app,
+ * gold is the accent / primary action colour.
+ */
+@theme {
+  --color-brand-950: #120726;
+  --color-brand-900: #1b0b3a;
+  --color-brand-800: #24104f;
+  --color-brand-700: #2f1766;
+  --color-brand-600: #3d1f80;
+  --color-brand-500: #5b34a8;
+  --color-brand-400: #7c5cc4;
+  --color-brand-200: #d6caf0;
+  --color-brand-100: #ede7f8;
+  --color-brand-50: #f7f4fc;
+
+  --color-gold-800: #7a5a16;
+  --color-gold-700: #96701f;
+  --color-gold-600: #b8892a;
+  --color-gold-500: #d4a437;
+  --color-gold-400: #e6bd57;
+  --color-gold-300: #f2d488;
+  --color-gold-100: #fbf1d6;
+  --color-gold-50: #fdf8ea;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cinzel), ui-serif, Georgia, serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: #ffffff;
+    color: #1f1633;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility text-gold-gradient {
+  background-image: linear-gradient(180deg, #fbe7a1 0%, #e6bd57 45%, #b8892a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility bg-brand-gradient {
+  background-image: radial-gradient(120% 120% at 0% 0%, #3d1f80 0%, #24104f 45%, #120726 100%);
+}
+
+@utility bg-gold-gradient {
+  background-image: linear-gradient(180deg, #f2d488 0%, #d4a437 55%, #b8892a 100%);
+}
+
+/* FullCalendar theming */
+.fc {
+  --fc-border-color: #ede7f8;
+  --fc-today-bg-color: #fdf8ea;
+  --fc-button-bg-color: #24104f;
+  --fc-button-border-color: #24104f;
+  --fc-button-hover-bg-color: #3d1f80;
+  --fc-button-hover-border-color: #3d1f80;
+  --fc-button-active-bg-color: #b8892a;
+  --fc-button-active-border-color: #b8892a;
+  --fc-event-border-color: transparent;
+  font-size: 0.85rem;
+}
+.fc .fc-toolbar-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #24104f;
+}
+@media (max-width: 640px) {
+  .fc .fc-toolbar {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
 }
