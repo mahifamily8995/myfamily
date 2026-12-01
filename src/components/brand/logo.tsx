@@ -1,16 +1,11 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** Gold "V" emblem, cut from the official VALVIYAZH banner. */
+/** VALVIYAZH app mark — vector gold "V" with orbit and sparkle (crisp at any size). */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "relative inline-flex h-9 w-9 shrink-0 overflow-hidden rounded-xl ring-1 ring-gold-400/60",
-        className,
-      )}
-    >
-      <Image src="/brand/valviyazh-mark.png" alt="" width={160} height={160} className="h-full w-full object-cover" priority />
+    <span className={cn("relative inline-flex h-9 w-9 shrink-0 drop-shadow-[0_2px_6px_rgba(10,3,24,0.45)]", className)}>
+      <Image src="/brand/valviyazh-mark.svg" alt="" width={512} height={512} className="h-full w-full" priority unoptimized />
     </span>
   );
 }
