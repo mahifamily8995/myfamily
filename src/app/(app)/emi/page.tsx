@@ -21,21 +21,26 @@ import { VisibilityBadge } from "@/components/shared/share-control";
 import { deleteEmiAction } from "@/features/emi/actions";
 import { EmiForm } from "@/features/emi/emi-form";
 import { PaymentChip } from "@/features/emi/payment-chip";
+import { PushSetup } from "@/features/push/push-setup";
+import { ReminderForm } from "@/features/reminders/reminder-form";
+import { ReminderSection } from "@/features/reminders/reminder-section";
 import { dueDateFor, isDueInMonth, remainingInstalments, type EmiRow } from "@/features/emi/schema";
 
-export const metadata = { title: "Monthly EMI" };
+export const metadata = { title: "EMI & Reminders" };
 
 export default async function EmiPage() {
   const session = await requireModule("emi");
   const supabase = await createClient();
-  const [{ data }, members] = await Promise.all([
+  const [{ data }, members, { data: daysSetting }] = await Promise.all([
     supabase
       .from("emis")
       .select("*, emi_payments(period_month, status, paid_on)")
       .order("status")
       .order("due_day"),
     getFamilyMembers(),
+    supabase.from("app_settings").select("value").eq("key", "emi_reminder_days_before").maybeSingle(),
   ]);
+  const reminderDays = Number(daysSetting?.value ?? 3);
   const emis = (data ?? []) as EmiRow[];
   const active = emis.filter((e) => e.status === "active");
   const closed = emis.filter((e) => e.status === "closed");
@@ -61,7 +66,7 @@ export default async function EmiPage() {
   const overdueCount = upcoming.filter((u) => u.due < today).length;
 
   const memberOpts = members.map((m) => ({ id: m.id, full_name: m.full_name }));
-  const formProps = { members: memberOpts, currentUserId: session.userId };
+  const formProps = { members: memberOpts, currentUserId: session.userId, reminderDays };
   const canAdd = session.access.canEdit;
   const historyMonths = Array.from({ length: 6 }, (_, i) => shiftMonth(thisMonth, i - 4)); // 4 back, this, next
 
@@ -80,6 +85,11 @@ export default async function EmiPage() {
                 {formatDate(e.start_date)} → {e.end_date ? formatDate(e.end_date) : "open-ended"}
               </span>
               <VisibilityBadge visibility={e.visibility} />
+              {e.status === "active" && (
+                <span className={e.remind ? "text-gold-700" : "text-slate-400"} title={e.remind ? "Reminder on" : "No reminder"}>
+                  {e.remind ? "🔔 Reminder on" : "🔕 No reminder"}
+                </span>
+              )}
             </p>
           </div>
           <div className="text-right">
@@ -127,17 +137,24 @@ export default async function EmiPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Monthly EMI"
+        title="EMI & Reminders"
         icon={<CalendarClock className="h-6 w-6" />}
-        description="Tap a month to mark it paid or unpaid."
+        description="Loans with due-date reminders, plus reminders for any other task."
         actions={
           canAdd && (
-            <DialogButton title="Add EMI" label="Add EMI">
-              <EmiForm {...formProps} />
-            </DialogButton>
+            <>
+              <DialogButton title="New task reminder" label="Task reminder" kind="outline">
+                <ReminderForm members={memberOpts} currentUserId={session.userId} />
+              </DialogButton>
+              <DialogButton title="Add EMI" label="Add EMI">
+                <EmiForm {...formProps} />
+              </DialogButton>
+            </>
           )
         }
       />
+
+      <PushSetup compact />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
@@ -230,6 +247,13 @@ export default async function EmiPage() {
           )}
         </>
       )}
+
+      <ReminderSection session={session} canEdit={canAdd} />
+
+      <p className="text-xs text-slate-500">
+        Tap a month on an EMI to mark it paid or unpaid. Birthdays, events and school dates are reminded automatically
+        the day before.
+      </p>
     </div>
   );
 }

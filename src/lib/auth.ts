@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isVisibleModule } from "@/lib/modules";
 import type { ModuleKey, ModuleRow, Profile } from "@/types/db";
 
 export interface ModuleAccess {
@@ -50,6 +51,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   ]);
 
   const access: ModuleAccess[] = (modules ?? [])
+    .filter((m) => isVisibleModule(m.key))
     .map((m) => {
       if (isAdmin) {
         return { key: m.key, name: m.name, description: m.description, canView: true, canEdit: true };

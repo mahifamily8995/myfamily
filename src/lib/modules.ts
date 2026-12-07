@@ -26,3 +26,10 @@ export const MODULE_UI: Record<ModuleKey, { icon: LucideIcon; route: string; sho
 };
 
 export const MODULE_KEYS = Object.keys(MODULE_UI) as ModuleKey[];
+
+/**
+ * Modules kept in the database but not shown as their own menu/tile.
+ * "reminders" was merged into "EMI & Reminders" (task reminders live on /emi).
+ */
+export const HIDDEN_MODULES: ModuleKey[] = ["reminders"];
+export const isVisibleModule = (key: string) => !HIDDEN_MODULES.includes(key as ModuleKey);

@@ -5,9 +5,9 @@
 -- =============================================================================
 
 insert into public.modules (key, name, description, icon, route, sort_order) values
-  ('finance',    'Personal Finance',          'Income, savings, bank & investment overview',     'wallet',          '/finance',    10),
-  ('expenses',   'Expense Tracking',          'Daily expenses, monthly totals and charts',       'receipt',         '/expenses',   20),
-  ('emi',        'Monthly EMI',               'Loans, EMIs and upcoming due dates',              'calendar-clock',  '/emi',        30),
+  ('finance',    'Personal Finance',          'Income, savings, bank & investment overview',     'wallet',          '/finance',    20),
+  ('expenses',   'Expense Tracking',          'Daily expenses, monthly totals and charts',       'receipt',         '/expenses',   10),
+  ('emi',        'EMI & Reminders',           'Loans, EMIs, due dates and task reminders',       'calendar-clock',  '/emi',        30),
   ('goals',      'Future Planning',           'Financial goals and progress',                    'target',          '/goals',      40),
   ('children',   'Children & Education',      'School, fees, education goals and documents',     'graduation-cap',  '/children',   50),
   ('activities', 'Classes & Activities',      'Tuition, sports, music and schedules',            'music',           '/activities', 60),

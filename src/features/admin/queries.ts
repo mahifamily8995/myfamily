@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { isVisibleModule } from "@/lib/modules";
 import type { ModuleKey, ModuleRow, Profile } from "@/types/db";
 import type { AccessModule, AccessUser, Level } from "./access-grid";
 
@@ -30,7 +31,9 @@ export async function loadAccessData(userId?: string) {
       role: u.role,
       is_active: u.is_active,
     })),
-    modules: ((modules ?? []) as ModuleRow[]).map<AccessModule>((m) => ({ key: m.key, name: m.name })),
+    modules: ((modules ?? []) as ModuleRow[])
+      .filter((m) => isVisibleModule(m.key))
+      .map<AccessModule>((m) => ({ key: m.key, name: m.name })),
     initial,
   };
 }

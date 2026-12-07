@@ -479,7 +479,7 @@ begin
     for update skip locked
   loop
     insert into public.notifications (user_id, title, body, link, source_type, source_id, dedupe_key, email_status)
-    select p.id, r.title, r.notes, '/reminders', 'reminder', r.id,
+    select p.id, r.title, r.notes, '/emi#reminders', 'reminder', r.id,
            'reminder:' || r.id::text || ':' || extract(epoch from r.next_run_at)::bigint::text || ':' || p.id::text,
            case when r.send_email then 'pending' else 'none' end
     from public.profiles p
@@ -516,7 +516,7 @@ begin
       from (values (date_trunc('month', v_today::timestamp)::date),
                    ((date_trunc('month', v_today::timestamp) + interval '1 month')::date)) as m(period)
     ) d
-    where e.status = 'active'
+    where e.status = 'active' and e.remind
       and d.due_date >= e.start_date
       and (e.end_date is null or d.due_date <= e.end_date)
       and d.due_date in (v_today, v_today + v_emi_days)

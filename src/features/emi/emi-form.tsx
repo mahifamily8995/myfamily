@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Bell } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Checkbox, Field, FormGrid, Input, Select, Textarea } from "@/components/ui/form";
 import { useDialog } from "@/components/shared/dialog-button";
 import { FormActions } from "@/components/shared/form-actions";
@@ -13,7 +15,17 @@ import { todayISO } from "@/lib/format";
 import { saveEmiAction } from "./actions";
 import { emiSchema, type EmiInput, type EmiRow, type EmiValues } from "./schema";
 
-export function EmiForm({ emi, members, currentUserId }: { emi?: EmiRow; members: Member[]; currentUserId: string }) {
+export function EmiForm({
+  emi,
+  members,
+  currentUserId,
+  reminderDays = 3,
+}: {
+  emi?: EmiRow;
+  members: Member[];
+  currentUserId: string;
+  reminderDays?: number;
+}) {
   const { close } = useDialog();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -30,12 +42,14 @@ export function EmiForm({ emi, members, currentUserId }: { emi?: EmiRow; members
       start_date: emi?.start_date ?? todayISO(),
       end_date: emi?.end_date ?? "",
       status: emi?.status ?? "active",
+      remind: emi?.remind ?? true,
       email_reminder: emi?.email_reminder ?? true,
       notes: emi?.notes ?? "",
       visibility: emi?.visibility ?? "family",
       shared_with: emi?.shared_with ?? [],
     },
   });
+  const remind = useWatch({ control, name: "remind" });
   const e = formState.errors;
 
   return (
@@ -90,10 +104,43 @@ export function EmiForm({ emi, members, currentUserId }: { emi?: EmiRow; members
             <option value="closed">Closed / paid off</option>
           </Select>
         </Field>
-        <div className="flex items-end pb-2">
-          <Checkbox {...register("email_reminder")} label="Email me before it's due" />
-        </div>
       </FormGrid>
+
+      <fieldset className="space-y-3 rounded-xl border border-gold-300 bg-gold-50/60 p-3">
+        <legend className="flex items-center gap-1.5 px-1 text-sm font-semibold text-brand-900">
+          <Bell className="h-4 w-4 text-gold-600" /> Set up a reminder for this EMI?
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { v: true, label: "Yes, remind me" },
+            { v: false, label: "No reminder" },
+          ].map((o) => (
+            <button
+              key={String(o.v)}
+              type="button"
+              aria-pressed={remind === o.v}
+              onClick={() => setValue("remind", o.v, { shouldDirty: true })}
+              className={cn(
+                "rounded-lg border px-3 py-2 text-sm",
+                remind === o.v ? "border-gold-500 bg-white font-semibold text-brand-900 shadow-sm" : "border-brand-100 bg-white/60 text-slate-600",
+              )}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        {remind ? (
+          <>
+            <p className="text-xs text-slate-600">
+              A phone alert and in-app notification {reminderDays} days before the due date and again on the due day —
+              until you mark that month as paid. Everyone who can see this EMI gets it.
+            </p>
+            <Checkbox {...register("email_reminder")} label="Also send an email" />
+          </>
+        ) : (
+          <p className="text-xs text-slate-600">No alerts for this EMI. It still shows in the calendar and upcoming list.</p>
+        )}
+      </fieldset>
       <Field label="Notes" htmlFor="notes">
         <Textarea id="notes" rows={2} {...register("notes")} />
       </Field>

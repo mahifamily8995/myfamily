@@ -178,6 +178,7 @@ create table if not exists public.emis (
   start_date    date not null,
   end_date      date,
   status        text not null default 'active' check (status in ('active','closed')),
+  remind        boolean not null default true,   -- in-app + phone reminders on/off
   email_reminder boolean not null default true,
   notes         text,
   created_at    timestamptz not null default now(),

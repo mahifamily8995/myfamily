@@ -1,5 +1,6 @@
 import { Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { isVisibleModule } from "@/lib/modules";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/misc";
 import { CategoryManager, ModuleToggles, ReminderSettingsForm } from "@/features/admin/settings-forms";
@@ -23,7 +24,7 @@ export default async function SettingsPage() {
         <Card>
           <CardHeader title="Modules" description="Turn a module off to hide it from everyone except Admin." />
           <CardBody className="py-1">
-            <ModuleToggles modules={(modules ?? []) as ModuleRow[]} />
+            <ModuleToggles modules={((modules ?? []) as ModuleRow[]).filter((m) => isVisibleModule(m.key))} />
           </CardBody>
         </Card>
         <Card>

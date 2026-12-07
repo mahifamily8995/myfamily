@@ -183,25 +183,25 @@ create policy reminders_select on public.reminders
   for select to authenticated
   using (
     public.is_admin()
-    or (public.has_module('reminders')
+    or (public.has_module('emi')
         and (owner_id = (select auth.uid()) or (select auth.uid()) = any (recipient_ids)))
   );
 
 drop policy if exists reminders_insert on public.reminders;
 create policy reminders_insert on public.reminders
   for insert to authenticated
-  with check (public.can_write_record('reminders', owner_id));
+  with check (public.can_write_record('emi', owner_id));
 
 drop policy if exists reminders_update on public.reminders;
 create policy reminders_update on public.reminders
   for update to authenticated
-  using (public.can_write_record('reminders', owner_id))
-  with check (public.can_write_record('reminders', owner_id));
+  using (public.can_write_record('emi', owner_id))
+  with check (public.can_write_record('emi', owner_id));
 
 drop policy if exists reminders_delete on public.reminders;
 create policy reminders_delete on public.reminders
   for delete to authenticated
-  using (public.can_write_record('reminders', owner_id));
+  using (public.can_write_record('emi', owner_id));
 
 -- ---------------------------------------------------------------------------
 -- Notifications: each user sees only their own. They can mark them read

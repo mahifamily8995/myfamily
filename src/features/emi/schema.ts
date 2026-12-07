@@ -12,6 +12,7 @@ export const emiSchema = z
     start_date: dateStr("Pick the start date"),
     end_date: optDate,
     status: z.enum(["active", "closed"]),
+    remind: z.boolean(),
     email_reminder: z.boolean(),
     notes: optText(1000),
     ...shareFields,
@@ -43,6 +44,7 @@ export interface EmiRow {
   start_date: string;
   end_date: string | null;
   status: "active" | "closed";
+  remind: boolean;
   email_reminder: boolean;
   notes: string | null;
   emi_payments: { period_month: string; status: "paid" | "unpaid"; paid_on: string | null }[];
