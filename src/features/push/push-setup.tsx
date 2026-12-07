@@ -98,9 +98,15 @@ export function PushSetup({ compact = false }: { compact?: boolean }) {
       setInstallEvt(e as BeforeInstallPromptEvent);
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
+    // Re-check when the user comes back from the phone's settings.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") detect().then((s) => alive && setStatus(s));
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
       window.removeEventListener("beforeinstallprompt", onPrompt);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
@@ -215,10 +221,36 @@ export function PushSetup({ compact = false }: { compact?: boolean }) {
           )}
           {status === "denied" && (
             <>
-              <p className="font-semibold text-brand-900">Notifications are blocked</p>
+              <p className="font-semibold text-brand-900">Notifications are blocked for this site</p>
               <p className="mt-1 text-slate-600">
-                Allow notifications for this site in your phone/browser settings, then reload this page.
+                A website can&apos;t unblock itself — please allow it once in your settings:
               </p>
+              {isIOS() ? (
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-slate-700">
+                  <li>
+                    Open <strong>Settings</strong> → <strong>Notifications</strong> → <strong>VALVIYAZH</strong>
+                  </li>
+                  <li>
+                    Turn on <strong>Allow Notifications</strong>
+                  </li>
+                </ol>
+              ) : (
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-slate-700">
+                  <li>
+                    Long-press the <strong>VALVIYAZH</strong> icon → <strong>App info</strong> → <strong>Notifications</strong>{" "}
+                    → turn <strong>on</strong>
+                  </li>
+                  <li>
+                    <strong>Chrome:</strong> ⋮ → Settings → Site settings → Notifications → <strong>valviyazh.vercel.app</strong>{" "}
+                    → <strong>Allow</strong>
+                  </li>
+                  <li>
+                    <strong>Samsung Internet:</strong> ≡ → Settings → Sites and downloads → Notifications →{" "}
+                    <strong>valviyazh.vercel.app</strong> → <strong>Allow</strong>
+                  </li>
+                </ol>
+              )}
+              <p className="mt-2 text-xs text-slate-500">Then come back here and tap “Check again”.</p>
             </>
           )}
           {status === "off" && (
@@ -241,6 +273,23 @@ export function PushSetup({ compact = false }: { compact?: boolean }) {
             {status === "off" && (
               <Button size="sm" onClick={enable} loading={pending}>
                 <BellRing className="h-4 w-4" /> Turn on notifications
+              </Button>
+            )}
+            {status === "denied" && (
+              <Button
+                size="sm"
+                variant="brand"
+                loading={pending}
+                onClick={() =>
+                  run(async () => {
+                    const s = await detect();
+                    setStatus(s);
+                    if (s === "denied") setError("Still blocked. Please check both settings above, then try again.");
+                    else if (s === "off") setMessage("Unblocked! Now tap “Turn on notifications”.");
+                  })
+                }
+              >
+                Check again
               </Button>
             )}
             {status === "on" && (
