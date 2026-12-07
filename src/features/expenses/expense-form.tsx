@@ -15,6 +15,7 @@ import { saveExpenseAction } from "./actions";
 import {
   expenseSchema,
   PAYMENT_METHODS,
+  PAYMENT_METHOD_OPTIONS,
   type ExpenseInput,
   type ExpenseRow,
   type ExpenseValues,
@@ -117,9 +118,9 @@ export function ExpenseForm({
         <Field label="Payment method" htmlFor="payment_method">
           <Select id="payment_method" {...register("payment_method")}>
             <option value="">—</option>
-            {Object.entries(PAYMENT_METHODS).map(([v, l]) => (
+            {[...PAYMENT_METHOD_OPTIONS, ...(expense?.payment_method === "card" ? (["card"] as const) : [])].map((v) => (
               <option key={v} value={v}>
-                {l}
+                {PAYMENT_METHODS[v]}
               </option>
             ))}
           </Select>

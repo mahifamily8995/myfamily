@@ -1,8 +1,11 @@
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
+// text-base (16px) on phones: iOS/Android zoom the page into any field with
+// smaller text, which shifts the layout. 14px from the sm breakpoint up.
+// min-w-0 / max-w-full stop iOS date & time pickers overflowing their row.
 const fieldBase =
-  "block w-full rounded-lg border border-brand-200 bg-white px-3 text-sm text-brand-950 " +
+  "block w-full min-w-0 max-w-full rounded-lg border border-brand-200 bg-white px-3 text-base text-brand-950 sm:text-sm " +
   "placeholder:text-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-300/60 focus:outline-none " +
   "disabled:bg-slate-50 disabled:text-slate-500 aria-[invalid=true]:border-red-400";
 

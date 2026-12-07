@@ -9,13 +9,20 @@ const optUuid = z
   .refine((v) => v === null || z.string().uuid().safeParse(v).success, "Invalid value");
 
 export const PAYMENT_METHODS = {
-  card: "Card",
+  credit_card: "Credit card",
+  debit_card: "Debit card",
   cash: "Cash",
   paynow: "PayNow",
   upi: "UPI",
   bank_transfer: "Bank transfer",
   other: "Other",
+  card: "Card", // older entries (before credit/debit were split)
 } as const;
+
+/** Options offered in the form (the old generic "card" only when editing such an entry). */
+export const PAYMENT_METHOD_OPTIONS = (Object.keys(PAYMENT_METHODS) as (keyof typeof PAYMENT_METHODS)[]).filter(
+  (k) => k !== "card",
+);
 
 export const expenseSchema = z.object({
   id: idSchema.optional(),
@@ -25,7 +32,7 @@ export const expenseSchema = z.object({
   category_id: optUuid,
   paid_by: optUuid,
   payment_method: z
-    .enum(["card", "cash", "paynow", "upi", "bank_transfer", "other", ""])
+    .enum(["credit_card", "debit_card", "card", "cash", "paynow", "upi", "bank_transfer", "other", ""])
     .optional()
     .nullable()
     .transform((v) => (v ? v : null)),

@@ -152,13 +152,13 @@ export function ActivityForm({
           <Input id="contact_email" type="email" {...register("contact_email")} />
         </Field>
         <Field label="Fee" htmlFor="fee_amount">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 sm:flex-nowrap">
             <Select {...register("currency")} className="w-24 shrink-0" aria-label="Currency">
               <option value="SGD">SGD</option>
               <option value="INR">INR</option>
             </Select>
-            <Input id="fee_amount" type="number" inputMode="decimal" step="0.01" min="0" {...register("fee_amount")} />
-            <Select {...register("fee_frequency")} className="w-36 shrink-0" aria-label="Fee frequency">
+            <Input id="fee_amount" className="flex-1 basis-24" type="number" inputMode="decimal" step="0.01" min="0" {...register("fee_amount")} />
+            <Select {...register("fee_frequency")} className="w-full sm:w-36 sm:shrink-0" aria-label="Fee frequency">
               <option value="">—</option>
               {Object.entries(FEE_FREQUENCIES).map(([v, l]) => (
                 <option key={v} value={v}>
