@@ -35,6 +35,26 @@ function isStandalone() {
   );
 }
 
+/** Short description of the browser context, to help diagnose a "blocked" state. */
+function diagnostics() {
+  if (typeof navigator === "undefined") return "";
+  const ua = navigator.userAgent;
+  const browser = /SamsungBrowser/i.test(ua)
+    ? "Samsung Internet"
+    : /EdgA|Edg\//i.test(ua)
+      ? "Edge"
+      : /CriOS|Chrome/i.test(ua)
+        ? "Chrome"
+        : /Firefox|FxiOS/i.test(ua)
+          ? "Firefox"
+          : /Safari/i.test(ua)
+            ? "Safari"
+            : "Other browser";
+  const where = isStandalone() ? "installed app" : "browser tab";
+  const perm = typeof Notification !== "undefined" ? Notification.permission : "n/a";
+  return `${browser} · ${where} · permission: ${perm}`;
+}
+
 /** Rejects with a friendly message if a step takes too long (never spins forever). */
 function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -250,7 +270,11 @@ export function PushSetup({ compact = false }: { compact?: boolean }) {
                   </li>
                 </ol>
               )}
-              <p className="mt-2 text-xs text-slate-500">Then come back here and tap “Check again”.</p>
+              <p className="mt-2 text-xs text-slate-500">
+                Still blocked? Check the browser&apos;s master switch (Site settings → Notifications → “Sites can ask”),
+                or use “Clear &amp; reset” for this site, or uninstall and reinstall the app. Then tap “Check again”.
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">Device check: {diagnostics()}</p>
             </>
           )}
           {status === "off" && (
