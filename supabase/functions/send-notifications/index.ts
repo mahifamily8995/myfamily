@@ -1,7 +1,9 @@
 // =============================================================================
 // VALVIYAZH · Edge Function: send-notifications
 // Called every 15 minutes by pg_cron (see supabase/migrations/007_cron.sql).
-// 1) Sends queued reminder EMAILS through Resend.
+// 1) Sends queued reminder EMAILS through an SMTP mailbox (e.g. Hostinger email:
+//    SMTP_HOST=smtp.hostinger.com, SMTP_PORT=465, SMTP_USER, SMTP_PASS) or, if no
+//    SMTP is configured, through Resend (RESEND_API_KEY).
 // 2) Sends queued PHONE PUSH notifications (Web Push) to every device a user
 //    has enabled.
 //
@@ -20,6 +22,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 type Claimed = { id: string; user_id: string; title: string; body: string | null; link: string | null };
 type ClaimedEmail = Claimed & { email: string | null; full_name: string | null; is_active: boolean };
@@ -51,9 +54,41 @@ function emailHtml(n: ClaimedEmail, appUrl: string) {
   </table></td></tr></table></body></html>`;
 }
 
-async function sendEmails(supabase: ReturnType<typeof createClient>) {
-  const apiKey = env("RESEND_API_KEY");
+/**
+ * Email sender: Hostinger (or any) SMTP mailbox when SMTP_* is set,
+ * otherwise Resend's HTTP API when RESEND_API_KEY is set.
+ */
+function makeMailer(): ((to: string, subject: string, html: string) => Promise<void>) | null {
   const from = env("EMAIL_FROM");
+  if (!from) return null;
+  if (env("SMTP_HOST") && env("SMTP_USER") && env("SMTP_PASS")) {
+    const port = Number(env("SMTP_PORT") || "465");
+    const transport = nodemailer.createTransport({
+      host: env("SMTP_HOST"),
+      port,
+      secure: port === 465,
+      auth: { user: env("SMTP_USER"), pass: env("SMTP_PASS") },
+    });
+    return async (to, subject, html) => {
+      await transport.sendMail({ from, to, subject, html });
+    };
+  }
+  const apiKey = env("RESEND_API_KEY");
+  if (apiKey) {
+    return async (to, subject, html) => {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: [to], subject, html }),
+      });
+      if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+    };
+  }
+  return null;
+}
+
+async function sendEmails(supabase: ReturnType<typeof createClient>) {
+  const send = makeMailer();
   const appUrl = env("APP_URL").replace(/\/$/, "");
   const { data, error } = await supabase.rpc("claim_pending_emails", { p_limit: 50 });
   if (error) throw error;
@@ -61,7 +96,7 @@ async function sendEmails(supabase: ReturnType<typeof createClient>) {
   let sent = 0;
 
   for (const n of rows) {
-    if (!apiKey || !from) {
+    if (!send) {
       await supabase.from("notifications").update({ email_status: "skipped", email_error: "Email not configured" }).eq("id", n.id);
       continue;
     }
@@ -70,12 +105,7 @@ async function sendEmails(supabase: ReturnType<typeof createClient>) {
       continue;
     }
     try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [n.email], subject: n.title, html: emailHtml(n, appUrl) }),
-      });
-      if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+      await send(n.email, n.title, emailHtml(n, appUrl));
       await supabase
         .from("notifications")
         .update({ email_status: "sent", email_sent_at: new Date().toISOString(), email_error: null })

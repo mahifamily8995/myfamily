@@ -44,6 +44,8 @@ yarn-error.log*
 .admin-password.txt
 .supabase-db-password
 .supabase-db-password.txt
+.smtp-password
+.smtp-password.txt
 
 # supabase local
 supabase/.temp/
