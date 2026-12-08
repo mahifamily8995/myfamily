@@ -1,0 +1,15 @@
+# Never send secrets or local build output into the Docker build
+.env*
+!.env.example
+.supabase-token*
+.supabase-db-password*
+.vercel-token*
+.resend-key*
+.admin-password.txt
+node_modules
+.next
+.git
+design
+supabase
+*.md
+!README.md

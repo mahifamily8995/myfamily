@@ -12,6 +12,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Self-contained server for the Docker image (VPS). Vercel ignores this.
+  output: "standalone",
   poweredByHeader: false,
   turbopack: {
     rules: {
