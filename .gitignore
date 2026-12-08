@@ -57,3 +57,7 @@ supabase/.branches/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.studio-login.txt
+
+# Local copies of VPS database backups (never commit)
+backups/
