@@ -1,11 +1,11 @@
-# Publishes your latest code to https://app.valviyazh.tech
+﻿# Publishes your latest code to https://app.valviyazh.tech
 # (pushes to GitHub, then the VPS pulls, rebuilds and restarts the app).
 #
 # Usage (VS Code terminal, after committing your changes):
 #   .\scripts\deploy.ps1
 
 $Vps = "root@179.197.242.209"
-$Key = "$env:USERPROFILE\.ssh\valviyazh_vps"
+$Key = "$env:USERPROFILE\.ssh\valviyazh_home"
 
 Write-Host "1/2 Pushing to GitHub..." -ForegroundColor DarkYellow
 git push origin main

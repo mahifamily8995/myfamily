@@ -1,4 +1,4 @@
-# Runs a .sql file on the VALVIYAZH database on your VPS.
+﻿# Runs a .sql file on the VALVIYAZH database on your VPS.
 # A backup is taken first, and the script stops at the first error.
 #
 # Usage (VS Code terminal):
@@ -7,7 +7,7 @@
 param([Parameter(Mandatory = $true)][string]$File)
 
 $Vps = "root@179.197.242.209"
-$Key = "$env:USERPROFILE\.ssh\valviyazh_vps"
+$Key = "$env:USERPROFILE\.ssh\valviyazh_home"
 
 if (-not (Test-Path $File)) { Write-Host "File not found: $File" -ForegroundColor Red; exit 1 }
 $name = Split-Path $File -Leaf

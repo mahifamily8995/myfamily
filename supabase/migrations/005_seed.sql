@@ -23,6 +23,9 @@ on conflict (key) do update
 
 insert into public.expense_categories (name, icon, color, sort_order) values
   ('Groceries',           'shopping-cart',  '#16a34a',  10),
+  ('Vegetables',          'carrot',         '#15803d',  12),
+  ('Fruits',              'apple',          '#f97316',  14),
+  ('Milk',                'milk',           '#0ea5e9',  16),
   ('Dining Out',          'utensils',       '#ea580c',  20),
   ('Housing & Rent',      'home',           '#1d4ed8',  30),
   ('Utilities',           'zap',            '#ca8a04',  40),

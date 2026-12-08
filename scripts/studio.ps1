@@ -1,4 +1,4 @@
-# Opens your private Supabase Studio (dashboard + SQL editor) for VALVIYAZH.
+﻿# Opens your private Supabase Studio (dashboard + SQL editor) for VALVIYAZH.
 # It is NOT on the internet: this script creates a secure SSH tunnel to the VPS.
 #
 # Run in the VS Code terminal:
@@ -6,7 +6,7 @@
 # Keep this window open while you use Studio; press Ctrl+C to close the tunnel.
 
 $Vps = "root@179.197.242.209"
-$Key = "$env:USERPROFILE\.ssh\valviyazh_vps"
+$Key = "$env:USERPROFILE\.ssh\valviyazh_home"
 
 function Test-LocalPort([int]$Port) {
   $c = New-Object Net.Sockets.TcpClient
